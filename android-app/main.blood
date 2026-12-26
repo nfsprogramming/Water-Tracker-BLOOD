@@ -1,0 +1,129 @@
+namespace water_android
+
+const GOAL: u64 = 2000
+
+@derive(Copy, Eq) enum Msg { Add(u64), Reset }
+@derive(Copy) struct State { ml: u64 = 0u64, bar_max_w: f32 = 344.0 }
+
+struct App {
+    state: State
+    surface: ui.android.Surface<Msg>
+    dirty: bool = false
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(28.0) })
+    let title = v.style(ui.Style { font: ui.Font.sized(28.0, ui.FACE_SEMIBOLD) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    let pill = ui.Style { corners: .Capsule, bg: .Some(t.border), clip_children: true }
+    let fill = v.style(ui.Style { bg: .Some(t.accent), ..pill })
+    let shown = if s.ml > GOAL { GOAL } else { s.ml }
+    let bar_w = s.bar_max_w * shown.to_f32() / GOAL.to_f32()
+    let note = if s.ml >= GOAL { "Goal reached" } else { "Keep drinking" }
+    let btn = ui.kit.ButtonStyle { kind: .Primary, size: .Lg, radius: 10.0, fill: true }
+    v.col("root", ui.Box { h: .Fill, gap: 20.0, style: root }) { mut v =>
+        v.text("title", "Water Tracker", title)
+        v.text("total", "${s.ml} of ${GOAL} ml", muted)
+        v.col("bar", ui.Box { h: .Fixed(12.0), style: v.style(pill) }) { mut v =>
+            v.rect("fill", ui.Box { w: .Fixed(bar_w), h: .Fill, style: fill })
+            v.spring_size()
+        }
+        v.text("note", note, muted)
+        ui.kit.button(mut v, "small", "+150 ml", btn, .Dark, .Add(150))
+        ui.kit.button(mut v, "glass", "+250 ml", btn, .Dark, .Add(250))
+        ui.kit.button(mut v, "bottle", "+500 ml", btn, .Dark, .Add(500))
+        ui.kit.button(mut v, "reset", "Reset", btn, .Dark, .Reset)
+    }
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Add(amount) => s.ml += amount
+        .Reset => s.ml = 0
+    }
+    move cmds
+}
+
+fn decode_ml(snapshot: [u8]) -> u64 {
+    if snapshot.len != 8u64 { return 0u64 }
+    let v: u64 = 0u64
+    let i: u64 = 0u64
+    while i < 8u64 {
+        v = v | (snapshot[i].to_u64() << (i * 8u64))
+        i += 1u64
+    }
+    v
+}
+
+@export("blood_android_open")
+pub fn blood_android_open(snapshot: [u8]) -> u64 {
+    let app = App {
+        state: State { ml: decode_ml(snapshot) }
+        surface: ui.android.Surface.new<Msg>(256u64, .Dark)
+    }
+    std.hot.box_new<App>(move app)
+}
+
+@export("blood_android_close")
+pub fn blood_android_close(handle: u64) -> bool {
+    std.hot.try_box_drop<App>(handle)
+}
+
+@export("blood_android_event")
+pub fn blood_android_event(
+    handle: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    now_ns: u64,
+    reduce_motion: bool,
+    text: [u8],
+) -> u32 {
+    let _ = text
+    let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
+    let result = std.hot.try_with_box_mut<App, u32>(handle) { mut app =>
+        let prev_ml = app.state.ml
+        if kind == ui.engine.EV_RESIZE {
+            let w_dp = a.to_f32() / 16.0
+            app.state.bar_max_w = if w_dp > 56.0 { w_dp - 56.0 } else { 0.0 }
+        }
+        app.surface.inner.window.prefer(if reduce_motion { .Reduced } else { .Full })
+        ui.android.route_with(mut app.surface.inner.window, mut app.state, ev, draw, on)
+        if app.state.ml != prev_ml {
+            app.dirty = true
+        }
+        if kind == ui.engine.EV_TICK {
+            provide { ui.WindowHost } {
+                ui.android.Surface.frame_with(mut app.surface, app.state, handle, draw)
+            }
+        }
+        let dirty = app.dirty
+        app.dirty = false
+        ui.android.Surface.requests(app.surface, 0u32, dirty)
+    }
+    match result {
+        .Some(flags) => flags
+        .None => 0u32
+    }
+}
+
+@export("blood_android_snapshot")
+pub fn blood_android_snapshot(handle: u64, mut out: [u8]) -> u64 {
+    let ml_opt = std.hot.try_with_box_mut<App, u64>(handle) { mut app => app.state.ml }
+    let ml = match ml_opt {
+        .Some(v) => v
+        .None => return 0u64
+    }
+    if out.len >= 8u64 {
+        let i: u64 = 0u64
+        while i < 8u64 {
+            out[i] = ((ml >> (i * 8u64)) & 0xFFu64).to_u8()
+            i += 1u64
+        }
+    }
+    8u64
+}
+
+pub fn main() -> u8 { 0u8 }

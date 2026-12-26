@@ -1,0 +1,33 @@
+# Build outputs
+*.exe
+*.so
+*.dll
+*.dylib
+*.o
+*.obj
+*.pdb
+*.lib
+*.apk
+*.aab
+*.idsig
+android-app/build/
+
+# Signing keys and secrets
+*.keystore
+*.jks
+*.p12
+*.pem
+.env
+.env.*
+!.env.example
+
+# Temporary / generated files
+.blood-cache/
+checksums.txt
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

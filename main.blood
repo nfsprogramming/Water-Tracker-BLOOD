@@ -1,0 +1,44 @@
+namespace water
+
+const GOAL: u64 = 2000
+
+@derive(Copy, Eq) enum Msg { Add(u64), Reset }
+@derive(Copy) struct State { ml: u64 = 0u64 }
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(28.0) })
+    let title = v.style(ui.Style { font: ui.Font.sized(28.0, ui.FACE_SEMIBOLD) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    let pill = ui.Style { corners: .Capsule, bg: .Some(t.border), clip_children: true }
+    let fill = v.style(ui.Style { bg: .Some(t.accent), ..pill })
+    let shown = if s.ml > GOAL { GOAL } else { s.ml }
+    let bar_w = 344.0 * shown.to_f32() / GOAL.to_f32()
+    let note = if s.ml >= GOAL { "Goal reached" } else { "Keep drinking" }
+    let btn = ui.kit.ButtonStyle { kind: .Primary, size: .Lg, radius: 10.0, fill: true }
+    v.col("root", ui.Box { h: .Fill, gap: 20.0, style: root }) { mut v =>
+        v.text("title", "Water Tracker", title)
+        v.text("total", "${s.ml} of ${GOAL} ml", muted)
+        v.col("bar", ui.Box { h: .Fixed(12.0), style: v.style(pill) }) { mut v =>
+            v.rect("fill", ui.Box { w: .Fixed(bar_w), h: .Fill, style: fill })
+            v.spring_size()
+        }
+        v.text("note", note, muted)
+        ui.kit.button(mut v, "small", "+150 ml", btn, .Dark, .Add(150))
+        ui.kit.button(mut v, "glass", "+250 ml", btn, .Dark, .Add(250))
+        ui.kit.button(mut v, "bottle", "+500 ml", btn, .Dark, .Add(500))
+        ui.kit.button(mut v, "reset", "Reset", btn, .Dark, .Reset)
+    }
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Add(amount) => s.ml += amount
+        .Reset => s.ml = 0
+    }
+    move cmds
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } { ui.run("Water Tracker", 400.0, 520.0, State {}, draw, on) }
+}
