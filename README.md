@@ -1,5 +1,7 @@
 # Water Tracker (Blood)
 
+[![BloodPkg](https://bloodpkg.org/badge/nfsprogramming/water-tracker-blood.svg)](https://bloodpkg.org/pkg/nfsprogramming/water-tracker-blood/)
+
 A minimal desktop and Android water-intake tracker built with the [**Blood**](https://github.com/anomalyco/blood) programming language (`v0.0.23`), its native GPU `ui` library, and a zero-Java Android `NativeActivity` + Vulkan host (`pkg/ui/android`).
 
 > Built to test Blood (`anomalyco/blood`) end-to-end on **Windows x64** and **Android `arm64-v8a`**, and benchmark its release APK footprint and build speed directly against **Flutter** and typical ranges for other stacks.
