@@ -2,6 +2,7 @@ Package {
     name: "water"
     version: "0.1.0"
     entry: "water.main"
+    caps: []
     deps: [
         Dep {
             name: "ui"

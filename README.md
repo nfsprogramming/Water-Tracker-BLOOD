@@ -63,6 +63,10 @@ Prebuilt release binaries (`water-release.apk` for Android `arm64-v8a` and `wate
 
 > Note: `water-release.apk` is signed with a local self-signed release key (not a Play Store upload key). It requires an `arm64-v8a` Android 9 (API 28+) device or emulator with Vulkan 1.1 support.
 
+## Capabilities
+
+Both manifests declare `caps: []`: the app asks for no Blood host capabilities such as file or network access. It does use native code (FFI) through `ui`, and `ui.android` on Android.
+
 ## Tech Stack
 
 - **Language:** [Blood](https://github.com/anomalyco/blood) `0.0.23` (`#5451f8f8`)

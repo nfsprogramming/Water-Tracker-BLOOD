@@ -1,6 +1,7 @@
 Package {
     name: "water_android"
     entry: "water_android.main"
+    caps: []
     deps: [
         Dep {
             name: "ui"
